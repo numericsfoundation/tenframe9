@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ten Frame Equivalence Animation</title>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+
+const root = document.getElementById("app")
+
+const state = {
+  k: 7,
+  phase: "before",
+  isAnimating: false
+}
+
+const FRAME_W = 260
+const FRAME_H = 150
+const DOT_R = 13
+const RED = "#d62828"
+
+document.body.style.margin = "0"
+document.body.style.fontFamily = "Century Gothic, Arial, sans-serif"
+document.body.style.background = "#f4f6f8"
+document.body.style.color = "#111"
+
+function el(tag,parent){
+  const n=document.createElement(tag)
+  if(parent) parent.appendChild(n)
+  return n
+}
+
+function clampK(v){
+  const x=Math.round(Number(v))
+  if(!isFinite(x)) return 1
+  if(x<1) return 1
+  if(x>9) return 9
+  return x
+}
+
+function buttonBase(b){
+  b.type="button"
+  b.style.cursor="pointer"
+  b.style.border="1px solid #cfd5dd"
+  b.style.backgroundColor="#ffffff"
+  b.style.borderRadius="12px"
+  b.style.boxShadow="0 1px 0 rgba(0,0,0,0.04)"
+  b.style.userSelect="none"
+  b.style.fontFamily="Century Gothic, Arial, sans-serif"
+}
+
+function makeNumberButton(value,parent){
+  const b=el("button",parent)
+  b.textContent=value
+  buttonBase(b)
+  b.style.width="42px"
+  b.style.height="42px"
+  b.style.display="inline-flex"
+  b.style.alignItems="center"
+  b.style.justifyContent="center"
+  b.style.fontWeight="700"
+  b.style.backgroundColor=state.k===value?"#fff7e6":"#ffffff"
+  b.onclick=function(){
+    if(state.isAnimating) return
+    state.k=value
+    state.phase="before"
+    render()
+  }
+}
+
+function makeButton(text,parent,fn){
+  const b=el("button",parent)
+  b.textContent=text
+  buttonBase(b)
+  b.style.padding="10px 14px"
+  b.style.fontWeight="600"
+  b.onclick=fn
+  return b
+}
+
+function cellCenter(i){
+  const w=FRAME_W/5
+  const h=FRAME_H/2
+  const row=Math.floor(i/5)
+  const col=i%5
+  return{ x:col*w+w/2, y:row*h+h/2 }
+}
+
+function makeFrame(parent,count,redCount){
+  const wrap=el("div",parent)
+  wrap.style.position="relative"
+  wrap.style.width=FRAME_W+"px"
+  wrap.style.height=FRAME_H+"px"
+
+  const grid=el("div",wrap)
+  grid.style.display="grid"
+  grid.style.gridTemplateColumns="repeat(5,1fr)"
+  grid.style.gridTemplateRows="repeat(2,1fr)"
+  grid.style.width="100%"
+  grid.style.height="100%"
+  grid.style.border="3px solid #111"
+  grid.style.boxSizing="border-box"
+
+  for(let i=0;i<10;i++){
+    const c=el("div",grid)
+    c.style.border="2px solid #111"
+    c.style.boxSizing="border-box"
+  }
+
+  const dots=[]
+  const n=Math.max(0,Math.min(10,Math.round(Number(count)||0)))
+  const r=Math.max(0,Math.min(n,Math.round(Number(redCount)||0)))
+
+  for(let i=0;i<n;i++){
+    const p=cellCenter(i)
+    const d=el("div",wrap)
+    d.style.position="absolute"
+    d.style.width=DOT_R*2+"px"
+    d.style.height=DOT_R*2+"px"
+    d.style.borderRadius="50%"
+    d.style.left=p.x-DOT_R+"px"
+    d.style.top=p.y-DOT_R+"px"
+    d.style.background=i>=n-r?RED:"#111"
+    d.style.willChange="transform"
+    dots.push(d)
+  }
+
+  return{wrap,dots}
+}
+
+function render(){
+
+  root.innerHTML=""
+  root.style.minHeight="100vh"
+  root.style.display="flex"
+  root.style.alignItems="center"
+  root.style.justifyContent="center"
+  root.style.padding="18px"
+
+  const page=el("div",root)
+  page.style.display="flex"
+  page.style.flexDirection="column"
+  page.style.gap="18px"
+  page.style.alignItems="center"
+  page.style.width="min(980px, 98vw)"
+
+  const header=el("div",page)
+  header.style.textAlign="center"
+
+  const h1=el("div",header)
+  h1.textContent="Ten Frame Equivalence"
+  h1.style.fontSize="28px"
+  h1.style.fontWeight="800"
+  h1.style.marginBottom="6px"
+
+  const sub=el("div",header)
+  sub.textContent="Move one dot in the 9 + model to make a full ten"
+  sub.style.fontSize="14px"
+  sub.style.opacity="0.75"
+
+  const pickerWrap=el("div",page)
+  pickerWrap.style.background="#ffffff"
+  pickerWrap.style.border="1px solid #e3e7ee"
+  pickerWrap.style.borderRadius="16px"
+  pickerWrap.style.padding="14px 16px"
+  pickerWrap.style.boxShadow="0 1px 0 rgba(0,0,0,0.04)"
+  pickerWrap.style.display="flex"
+  pickerWrap.style.flexDirection="column"
+  pickerWrap.style.alignItems="center"
+  pickerWrap.style.gap="12px"
+  pickerWrap.style.width="100%"
+
+  const pickerTop=el("div",pickerWrap)
+  pickerTop.style.display="flex"
+  pickerTop.style.gap="10px"
+  pickerTop.style.flexWrap="wrap"
+  pickerTop.style.alignItems="center"
+  pickerTop.style.justifyContent="center"
+
+  const label=el("div",pickerTop)
+  label.textContent="Choose the second addend (1 to 9):"
+  label.style.fontWeight="700"
+
+  const numberRow=el("div",pickerTop)
+  numberRow.style.display="flex"
+  numberRow.style.gap="8px"
+  numberRow.style.flexWrap="wrap"
+  numberRow.style.justifyContent="center"
+
+  for(let i=1;i<=9;i++) makeNumberButton(i,numberRow)
+
+  const controls=el("div",pickerWrap)
+  controls.style.display="flex"
+  controls.style.gap="12px"
+  controls.style.justifyContent="center"
+  controls.style.flexWrap="wrap"
+
+  const k=clampK(state.k)
+  const n=k-1
+
+  const main=el("div",page)
+  main.style.display="flex"
+  main.style.flexDirection="column"
+  main.style.gap="20px"
+  main.style.alignItems="center"
+  main.style.width="100%"
+
+  const panel=el("div",main)
+  panel.style.display="flex"
+  panel.style.flexDirection="column"
+  panel.style.alignItems="center"
+  panel.style.gap="10px"
+  panel.style.width="100%"
+
+  const title=el("div",panel)
+  title.style.fontWeight="800"
+  title.style.fontSize="18px"
+
+  if(state.phase==="before"){
+    title.textContent="9 + " + k
+  }else{
+    title.textContent="9 + " + k + " = 10 + " + n
+  }
+
+  const row=el("div",panel)
+  row.style.display="flex"
+  row.style.gap="16px"
+  row.style.flexWrap="wrap"
+  row.style.justifyContent="center"
+
+  let leftNine=null
+  let rightK=null
+
+  if(state.phase==="before"){
+    leftNine=makeFrame(row,9,0)
+    rightK=makeFrame(row,k,k)
+  }else{
+    makeFrame(row,10,1)
+    makeFrame(row,n,n)
+  }
+
+  const animateBtn=makeButton("Animate",controls,function(){
+    if(state.phase!=="before") return
+    if(state.isAnimating) return
+    if(!leftNine || !rightK) return
+
+    const donor=rightK.dots[rightK.dots.length-1]
+    if(!donor) return
+
+    state.isAnimating=true
+
+    const target=cellCenter(9)
+    const donorRect=donor.getBoundingClientRect()
+    const nineRect=leftNine.wrap.getBoundingClientRect()
+
+    const dx=(nineRect.left+target.x)-(donorRect.left+DOT_R)
+    const dy=(nineRect.top+target.y)-(donorRect.top+DOT_R)
+
+    const anim=donor.animate(
+      [
+        {transform:"translate(0px,0px)"},
+        {transform:"translate("+dx+"px,"+dy+"px)"}
+      ],
+      {duration:900,easing:"ease-out",fill:"forwards"}
+    )
+
+    anim.onfinish=function(){
+      state.phase="after"
+      state.isAnimating=false
+      render()
+    }
+  })
+
+  animateBtn.style.minWidth="160px"
+  animateBtn.style.backgroundColor=state.isAnimating?"#f0f0f0":"#eef6ff"
+  animateBtn.style.cursor=state.isAnimating?"not-allowed":"pointer"
+
+  const resetBtn=makeButton("Reset",controls,function(){
+    if(state.isAnimating) return
+    state.phase="before"
+    render()
+  })
+
+  resetBtn.style.minWidth="120px"
+
+  const expl=el("div",page)
+  expl.style.maxWidth="920px"
+  expl.style.textAlign="center"
+  expl.style.fontSize="14px"
+  expl.style.opacity="0.85"
+  expl.style.lineHeight="1.6"
+  expl.innerHTML="<strong>Red dots</strong> represent the amount beyond ten. The moving dot stays red after it becomes part of the ten so students can track where it came from."
+
+}
+
+render()
+
+})()
+</script>
+</body>
+</html>
